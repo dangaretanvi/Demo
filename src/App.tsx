@@ -1,9 +1,25 @@
 
-import React, { useState } from "react";
+import { useState, type FormEvent } from "react";
 import "./App.css";
 
-function App() {
+// TypeScript Types
+type Priority = "High" | "Medium" | "Low";
 
+type Task = {
+  id: number;
+  title: string;
+  category: string;
+  priority: Priority;
+  dueDate: string;
+  description: string;
+  completed: boolean;
+  completedDate?: string | null;
+};
+
+type Filter = "All" | "Pending" | "Completed";
+type SortBy = "Newest" | "Priority" | "Due Date";
+
+function App() {
   // Navigation
   const [page, setPage] = useState("Overview");
 
@@ -17,7 +33,7 @@ function App() {
   const [profileEmail, setProfileEmail] = useState("tanvi@gmail.com");
 
   // Task State
-  const [tasks, setTasks] = useState([
+  const [tasks, setTasks] = useState<Task[]>([
     {
       id: 1,
       title: "Complete React assignment",
@@ -49,19 +65,19 @@ function App() {
 
   // Modal
   const [showModal, setShowModal] = useState(false);
-  const [editingId, setEditingId] = useState(null);
+  const [editingId, setEditingId] = useState<number | null>(null);
 
   // Task Form
   const [title, setTitle] = useState("");
   const [category, setCategory] = useState("React");
-  const [priority, setPriority] = useState("Medium");
+  const [priority, setPriority] = useState<Priority>("Medium");
   const [dueDate, setDueDate] = useState("");
   const [description, setDescription] = useState("");
 
   // Search and Filter
   const [search, setSearch] = useState("");
-  const [filter, setFilter] = useState("All");
-  const [sortBy, setSortBy] = useState("Newest");
+  const [filter, setFilter] = useState<Filter>("All");
+  const [sortBy, setSortBy] = useState<SortBy>("Newest");
 
   // Daily Goal
   const [dailyGoal, setDailyGoal] = useState(3);
@@ -95,13 +111,17 @@ function App() {
     t => !t.completed && t.dueDate === today
   ).length;
 
+  // Priority Ranking
+  const rank: Record<Priority, number> = {
+    High: 1,
+    Medium: 2,
+    Low: 3
+  };
+
   // Focus Task
   const focusTask = tasks
     .filter(t => !t.completed)
-    .sort((a, b) => {
-      const rank = { High: 1, Medium: 2, Low: 3 };
-      return rank[a.priority] - rank[b.priority];
-    })[0];
+    .sort((a, b) => rank[a.priority] - rank[b.priority])[0];
 
   // Open Add Modal
   const openAdd = () => {
@@ -115,7 +135,7 @@ function App() {
   };
 
   // Open Edit Modal
-  const openEdit = (task) => {
+  const openEdit = (task: Task) => {
     setEditingId(task.id);
     setTitle(task.title);
     setCategory(task.category);
@@ -126,27 +146,29 @@ function App() {
   };
 
   // Save Task
-  const saveTask = (e) => {
+  const saveTask = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
     if (!title.trim()) return;
 
     if (editingId !== null) {
-      setTasks(tasks.map(task =>
-        task.id === editingId
-          ? {
-              ...task,
-              title: title.trim(),
-              category,
-              priority,
-              dueDate,
-              description
-            }
-          : task
-      ));
+      setTasks(prev =>
+        prev.map(task =>
+          task.id === editingId
+            ? {
+                ...task,
+                title: title.trim(),
+                category,
+                priority,
+                dueDate,
+                description
+              }
+            : task
+        )
+      );
     } else {
-      setTasks([
-        ...tasks,
+      setTasks(prev => [
+        ...prev,
         {
           id: Date.now(),
           title: title.trim(),
@@ -154,7 +176,8 @@ function App() {
           priority,
           dueDate,
           description,
-          completed: false
+          completed: false,
+          completedDate: null
         }
       ]);
     }
@@ -163,21 +186,23 @@ function App() {
   };
 
   // Delete Task
-  const deleteTask = (id) => {
-    setTasks(tasks.filter(task => task.id !== id));
+  const deleteTask = (id: number) => {
+    setTasks(prev => prev.filter(task => task.id !== id));
   };
 
   // Complete Task
-  const toggleTask = (id) => {
-    setTasks(tasks.map(task =>
-      task.id === id
-        ? {
-            ...task,
-            completed: !task.completed,
-            completedDate: !task.completed ? today : null
-          }
-        : task
-    ));
+  const toggleTask = (id: number) => {
+    setTasks(prev =>
+      prev.map(task =>
+        task.id === id
+          ? {
+              ...task,
+              completed: !task.completed,
+              completedDate: !task.completed ? today : null
+            }
+          : task
+      )
+    );
   };
 
   // Search and Filter
@@ -195,7 +220,6 @@ function App() {
     })
     .sort((a, b) => {
       if (sortBy === "Priority") {
-        const rank = { High: 1, Medium: 2, Low: 3 };
         return rank[a.priority] - rank[b.priority];
       }
 
@@ -209,7 +233,7 @@ function App() {
     });
 
   // Save Profile
-  const saveProfile = (e) => {
+  const saveProfile = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setName(profileName);
     setEmail(profileEmail);
@@ -223,7 +247,6 @@ function App() {
     : "Good Evening";
 
   return (
-
     <div className={darkMode ? "app dark" : "app"}>
 
       {/* SIDEBAR */}
@@ -297,9 +320,7 @@ function App() {
         {/* OVERVIEW */}
 
         {page === "Overview" && (
-
           <>
-
             <div className="topbar">
               <div>
                 <span className="section-label">PERSONAL WORKSPACE</span>
@@ -318,7 +339,10 @@ function App() {
               <div>
                 <span>YOUR PRODUCTIVITY JOURNEY</span>
                 <h2>Every little progress matters.</h2>
-                <p>You have completed {completed} out of {tasks.length} tasks. Keep going!</p>
+                <p>
+                  You have completed {completed} out of {tasks.length} tasks.
+                  Keep going!
+                </p>
                 <button onClick={() => setPage("My Tasks")}>
                   Explore My Tasks →
                 </button>
@@ -385,7 +409,10 @@ function App() {
 
                     <h3>{focusTask.title}</h3>
 
-                    <p>{focusTask.description || "Time to make progress on this task."}</p>
+                    <p>
+                      {focusTask.description ||
+                        "Time to make progress on this task."}
+                    </p>
 
                     <div className="focus-meta">
                       <span>{focusTask.category}</span>
@@ -437,7 +464,7 @@ function App() {
 
                 <select
                   value={dailyGoal}
-                  onChange={(e) => setDailyGoal(Number(e.target.value))}
+                  onChange={e => setDailyGoal(Number(e.target.value))}
                 >
                   <option value="2">2 tasks</option>
                   <option value="3">3 tasks</option>
@@ -468,11 +495,11 @@ function App() {
               </div>
 
               {tasks.length === 0 ? (
-                <p className="empty-state">No activities yet. Create your first task!</p>
+                <p className="empty-state">
+                  No activities yet. Create your first task!
+                </p>
               ) : (
-
                 tasks.slice(-4).reverse().map(task => (
-
                   <div className="task-row" key={task.id}>
 
                     <input
@@ -492,14 +519,14 @@ function App() {
                       {task.priority}
                     </span>
 
-                    <span className={task.completed ? "done-status" : "pending-status"}>
+                    <span className={
+                      task.completed ? "done-status" : "pending-status"
+                    }>
                       {task.completed ? "Done" : "Pending"}
                     </span>
 
                   </div>
-
                 ))
-
               )}
 
             </section>
@@ -510,22 +537,20 @@ function App() {
               <span>✦ A LITTLE MOTIVATION</span>
               <h2>"{quotes[quoteIndex]}"</h2>
               <button
-                onClick={() => setQuoteIndex((quoteIndex + 1) % quotes.length)}
+                onClick={() =>
+                  setQuoteIndex((quoteIndex + 1) % quotes.length)
+                }
               >
                 New Inspiration ↻
               </button>
             </section>
-
           </>
-
         )}
 
         {/* MY TASKS */}
 
         {page === "My Tasks" && (
-
           <>
-
             <div className="topbar">
               <div>
                 <span className="section-label">STAY ORGANIZED</span>
@@ -572,40 +597,36 @@ function App() {
                   type="search"
                   placeholder="⌕ Search tasks..."
                   value={search}
-                  onChange={(e) => setSearch(e.target.value)}
+                  onChange={e => setSearch(e.target.value)}
                 />
 
                 <select
                   value={filter}
-                  onChange={(e) => setFilter(e.target.value)}
+                  onChange={e => setFilter(e.target.value as Filter)}
                 >
-                  <option>All</option>
-                  <option>Pending</option>
-                  <option>Completed</option>
+                  <option value="All">All</option>
+                  <option value="Pending">Pending</option>
+                  <option value="Completed">Completed</option>
                 </select>
 
                 <select
                   value={sortBy}
-                  onChange={(e) => setSortBy(e.target.value)}
+                  onChange={e => setSortBy(e.target.value as SortBy)}
                 >
-                  <option>Newest</option>
-                  <option>Priority</option>
-                  <option>Due Date</option>
+                  <option value="Newest">Newest</option>
+                  <option value="Priority">Priority</option>
+                  <option value="Due Date">Due Date</option>
                 </select>
 
               </div>
 
               {filteredTasks.length === 0 ? (
-
                 <div className="empty-state">
                   <h3>No tasks found!</h3>
                   <p>Try another search or create a new task.</p>
                 </div>
-
               ) : (
-
                 filteredTasks.map(task => (
-
                   <div className="task-row" key={task.id}>
 
                     <input
@@ -618,9 +639,11 @@ function App() {
                       <strong className={task.completed ? "strike" : ""}>
                         {task.title}
                       </strong>
+
                       <small>
                         {task.category} · {task.dueDate || "No deadline"}
                       </small>
+
                       {task.description && (
                         <small className="task-description">
                           {task.description}
@@ -632,7 +655,9 @@ function App() {
                       {task.priority}
                     </span>
 
-                    <span className={task.completed ? "done-status" : "pending-status"}>
+                    <span className={
+                      task.completed ? "done-status" : "pending-status"
+                    }>
                       {task.completed ? "Done" : "Pending"}
                     </span>
 
@@ -642,23 +667,17 @@ function App() {
                     </div>
 
                   </div>
-
                 ))
-
               )}
 
             </section>
-
           </>
-
         )}
 
         {/* PROFILE */}
 
         {page === "My Profile" && (
-
           <>
-
             <div className="topbar">
               <div>
                 <span className="section-label">PERSONAL SETTINGS</span>
@@ -688,7 +707,7 @@ function App() {
 
                   <input
                     value={profileName}
-                    onChange={(e) => setProfileName(e.target.value)}
+                    onChange={e => setProfileName(e.target.value)}
                     required
                   />
 
@@ -697,7 +716,7 @@ function App() {
                   <input
                     type="email"
                     value={profileEmail}
-                    onChange={(e) => setProfileEmail(e.target.value)}
+                    onChange={e => setProfileEmail(e.target.value)}
                     required
                   />
 
@@ -738,9 +757,7 @@ function App() {
               </div>
 
             </section>
-
           </>
-
         )}
 
         <footer className="footer">
@@ -753,17 +770,25 @@ function App() {
       {/* ADD / EDIT TASK MODAL */}
 
       {showModal && (
+        <div
+          className="modal-overlay"
+          onClick={() => setShowModal(false)}
+        >
 
-        <div className="modal-overlay" onClick={() => setShowModal(false)}>
-
-          <div className="modal" onClick={e => e.stopPropagation()}>
+          <div
+            className="modal"
+            onClick={e => e.stopPropagation()}
+          >
 
             <div className="modal-heading">
               <div>
                 <span className="section-label">
-                  {editingId ? "UPDATE YOUR PLAN" : "NEW ACTIVITY"}
+                  {editingId !== null ? "UPDATE YOUR PLAN" : "NEW ACTIVITY"}
                 </span>
-                <h2>{editingId ? "Edit Task" : "Create a Task"}</h2>
+
+                <h2>
+                  {editingId !== null ? "Edit Task" : "Create a Task"}
+                </h2>
               </div>
 
               <button onClick={() => setShowModal(false)}>×</button>
@@ -784,6 +809,7 @@ function App() {
 
                 <div>
                   <label>Category</label>
+
                   <select
                     value={category}
                     onChange={e => setCategory(e.target.value)}
@@ -798,13 +824,16 @@ function App() {
 
                 <div>
                   <label>Priority</label>
+
                   <select
                     value={priority}
-                    onChange={e => setPriority(e.target.value)}
+                    onChange={e =>
+                      setPriority(e.target.value as Priority)
+                    }
                   >
-                    <option>High</option>
-                    <option>Medium</option>
-                    <option>Low</option>
+                    <option value="High">High</option>
+                    <option value="Medium">Medium</option>
+                    <option value="Low">Low</option>
                   </select>
                 </div>
 
@@ -822,13 +851,14 @@ function App() {
               <label>Description</label>
 
               <textarea
-                rows="3"
+                rows={3}
                 placeholder="Write a short note..."
                 value={description}
                 onChange={e => setDescription(e.target.value)}
               />
 
               <div className="modal-buttons">
+
                 <button
                   type="button"
                   className="cancel-button"
@@ -838,8 +868,9 @@ function App() {
                 </button>
 
                 <button type="submit" className="add-button">
-                  {editingId ? "Save Changes" : "+ Add Task"}
+                  {editingId !== null ? "Save Changes" : "+ Add Task"}
                 </button>
+
               </div>
 
             </form>
@@ -847,7 +878,6 @@ function App() {
           </div>
 
         </div>
-
       )}
 
     </div>
